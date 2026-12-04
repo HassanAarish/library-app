@@ -9,6 +9,7 @@ import { bindField, fieldError, rules } from "@/lib/forms";
 import { useI18n } from "@/i18n";
 import { Button, Field, Input, useToast } from "@/ui";
 import AuthScreen, { TextLink } from "@/components/auth/AuthScreen";
+import { serverText } from "@/lib/serverText";
 
 /** Asks for the reset email; its link opens the website, where the new password is set. */
 export default function ForgotPasswordScreen() {
@@ -20,7 +21,7 @@ export default function ForgotPasswordScreen() {
     mutationFn: ({ email }) => auth.forgotPassword({ email }),
     // The backend answers the same whether or not the account exists.
     onSuccess: (_, { email }) => setSentTo(email),
-    onError: (err) => toast.show(err.message, { tone: "danger" }),
+    onError: (err) => toast.show(serverText(t, err.message), { tone: "danger" }),
   });
 
   const formik = useFormik({

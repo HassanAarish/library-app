@@ -10,6 +10,7 @@ import { qk } from "@/lib/queryClient";
 import { useAuth } from "@/context/AuthContext";
 import { useI18n } from "@/i18n";
 import { useToast } from "@/ui";
+import { serverText } from "@/lib/serverText";
 
 const PAGE_SIZE = 20;
 const nextPage = (last) => (last.page < last.totalPages ? last.page + 1 : undefined);
@@ -73,7 +74,7 @@ export const useFollowRequest = () => {
       toast.show(follow ? t("requests.followed") : t("requests.unfollowed"), { tone: "success" });
       queryClient.invalidateQueries({ queryKey: ["bookRequests"] });
     },
-    onError: (err) => toast.show(err.message, { tone: "danger" }),
+    onError: (err) => toast.show(serverText(t, err.message), { tone: "danger" }),
   });
 };
 

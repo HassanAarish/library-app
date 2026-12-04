@@ -11,6 +11,7 @@ import { useI18n } from "@/i18n";
 import { Button, Field, Input, PasswordInput, Text, useToast } from "@/ui";
 import AuthScreen, { TextLink } from "@/components/auth/AuthScreen";
 import SocialButtons from "@/components/auth/SocialButtons";
+import { serverText } from "@/lib/serverText";
 
 export default function LoginScreen() {
   const { t } = useI18n();
@@ -47,7 +48,7 @@ export default function LoginScreen() {
         });
         return;
       }
-      toast.show(err.message, { tone: "danger" });
+      toast.show(serverText(t, err.message), { tone: "danger" });
     },
   });
 

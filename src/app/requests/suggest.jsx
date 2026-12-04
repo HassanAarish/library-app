@@ -9,6 +9,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useI18n } from "@/i18n";
 import { Button, Field, Input, Text, useToast } from "@/ui";
 import StackPage from "@/components/StackPage";
+import { serverText } from "@/lib/serverText";
 
 /** Suggest a category; the admin reviews it and the reader is told the outcome. */
 export default function SuggestCategoryScreen() {
@@ -24,7 +25,7 @@ export default function SuggestCategoryScreen() {
       queryClient.invalidateQueries({ queryKey: ["categories"] });
       router.replace("/requests?view=mine");
     },
-    onError: (err) => toast.show(err.message, { tone: "danger" }),
+    onError: (err) => toast.show(serverText(t, err.message), { tone: "danger" }),
   });
 
   const formik = useFormik({

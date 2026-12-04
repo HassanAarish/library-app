@@ -12,6 +12,7 @@ import { useI18n } from "@/i18n";
 import { BookCover, Button, Field, Input, Text, useToast } from "@/ui";
 import BookLookup from "@/components/requests/BookLookup";
 import StackPage from "@/components/StackPage";
+import { serverText } from "@/lib/serverText";
 
 /**
  * Request a book. The backend merges duplicates: the answer is a new request,
@@ -42,7 +43,7 @@ export default function NewRequestScreen() {
       queryClient.invalidateQueries({ queryKey: ["bookRequests"] });
       router.replace(`/requests/${data.request._id}`);
     },
-    onError: (err) => toast.show(err.message, { tone: "danger" }),
+    onError: (err) => toast.show(serverText(t, err.message), { tone: "danger" }),
   });
 
   const formik = useFormik({

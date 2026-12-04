@@ -9,6 +9,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useI18n } from "@/i18n";
 import { Button, CodeInput, Field, Text, useToast } from "@/ui";
 import AuthScreen, { TextLink } from "@/components/auth/AuthScreen";
+import { serverText } from "@/lib/serverText";
 
 /** Second step after a password or social sign-in, when 2FA is on. */
 export default function TwoFactorScreen() {
@@ -29,7 +30,7 @@ export default function TwoFactorScreen() {
         );
       }
     },
-    onError: (err) => toast.show(err.message, { tone: "danger" }),
+    onError: (err) => toast.show(serverText(t, err.message), { tone: "danger" }),
   });
 
   const formik = useFormik({

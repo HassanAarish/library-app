@@ -37,7 +37,7 @@ export const notificationText = (t, n) => {
 };
 
 // Matches the backend's push filter (services/Push.Service.js).
-const PAYMENT_WORDS =
+export const PAYMENT_WORDS =
   /\bpay|paid\b|payment|price|\bRs\.?\s?\d|easypaisa|refund|\bbuy|purchase|rent it|to rent\b|rent now|\brent\b/i;
 
 /** Safety net: server text that mentions paying or renting gets neutral words. */

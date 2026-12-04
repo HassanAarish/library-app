@@ -31,7 +31,15 @@ describe("website links opened in the app", () => {
 
   test("the app never claims website-only paths", () => {
     const claimed = APP_LINK_PATHS.map((p) => p.path ?? p.pathPrefix);
-    for (const p of ["/plans", "/account/payments", "/reset-password", "/admin", "/login"]) {
+    // The website's rent page is /rent/:bookId (library-frontend AppRoutes.jsx).
+    for (const p of [
+      "/rent/b1",
+      "/plans",
+      "/account/payments",
+      "/reset-password",
+      "/admin",
+      "/login",
+    ]) {
       expect(claimed.some((c) => p === c || (c.endsWith("/") && p.startsWith(c)))).toBe(false);
     }
   });

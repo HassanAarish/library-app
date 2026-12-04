@@ -14,10 +14,13 @@ import * as ScreenCapture from "expo-screen-capture";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Lock, Minus, Plus, ShieldAlert, X } from "lucide-react-native";
 import { useCSSVariable, withUniwind } from "uniwind";
+import { useAuth } from "@/context/AuthContext";
+import SignInPrompt from "@/components/SignInPrompt";
 import { reader } from "@/lib/api";
 import { readingPosition } from "@/lib/readingPosition";
 import { useI18n } from "@/i18n";
 import { Button, EmptyState, Icon, Input, Loader, Text } from "@/ui";
+import { serverText } from "@/lib/serverText";
 
 const StyledSafeArea = withUniwind(SafeAreaView);
 
@@ -31,6 +34,8 @@ const ZOOM_LEVELS = [1, 1.25, 1.5];
 export default function ReaderScreen() {
   const { bookId } = useLocalSearchParams();
   const { t, dateTime } = useI18n();
+  const { status, isAuthenticated, user } = useAuth();
+  const readerId = isAuthenticated ? (user?._id ?? null) : null;
   const insets = useSafeAreaInsets();
   // The page's size comes from the screen (A-series paper, 1 : 1.414). Percent
   // sizes inside a ScrollView have nothing to measure against and collapse to 0.
@@ -51,6 +56,16 @@ export default function ReaderScreen() {
   const [showJumpModal, setShowJumpModal] = useState(false);
   const [jumpDraft, setJumpDraft] = useState("");
 
+  // The session ended while this screen was open (the sign-in prompt shows in
+  // its place): start over for whoever signs in next, or they'd open at, and
+  // save, the last reader's page.
+  const [pageOwner, setPageOwner] = useState(readerId);
+  if (pageOwner !== readerId) {
+    setPageOwner(readerId);
+    setPage(1);
+    setRestored(false);
+  }
+
   // Block screen capture while inside the reader.
   useEffect(() => {
     ScreenCapture.preventScreenCaptureAsync().catch(() => {});
@@ -63,6 +78,9 @@ export default function ReaderScreen() {
   const bookQuery = useQuery({
     queryKey: ["reader", bookId, "open"],
     queryFn: () => reader.open(bookId),
+    // Opened from a link on a cold start, the saved session may not be loaded
+    // yet: asking now would go out without the token.
+    enabled: isAuthenticated,
     retry: false,
     staleTime: 5 * 60 * 1000,
   });
@@ -72,6 +90,7 @@ export default function ReaderScreen() {
 
   // Reopen at the page the reader left off.
   useEffect(() => {
+    if (!readerId) return undefined;
     let active = true;
     readingPosition.get(bookId).then((saved) => {
       if (!active) return;
@@ -81,7 +100,7 @@ export default function ReaderScreen() {
     return () => {
       active = false;
     };
-  }, [bookId]);
+  }, [bookId, readerId]);
 
   useEffect(() => {
     if (restored && totalPages) readingPosition.set(bookId, current);
@@ -131,7 +150,16 @@ export default function ReaderScreen() {
     setZoomIndex((prev) => (prev + 1) % ZOOM_LEVELS.length);
   };
 
-  if (bookQuery.isLoading) {
+  if (!isAuthenticated && status !== "loading") {
+    // A guest, or a saved session the server couldn't confirm (offers a retry).
+    return (
+      <StyledSafeArea edges={["top", "bottom"]} className="flex-1 justify-center bg-canvas px-4">
+        <SignInPrompt />
+      </StyledSafeArea>
+    );
+  }
+
+  if (status === "loading" || bookQuery.isLoading) {
     return (
       <StyledSafeArea
         edges={["top", "bottom"]}
@@ -159,7 +187,7 @@ export default function ReaderScreen() {
               ? t("mobile.reader.endedBody")
               : isForbidden
                 ? t("mobile.reader.noAccessBody")
-                : bookQuery.error?.message
+                : serverText(t, bookQuery.error?.message)
           }
           action={t("mobile.availability.openLibrary")}
           onAction={() => router.replace("/(tabs)/library")}

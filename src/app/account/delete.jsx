@@ -22,6 +22,7 @@ import {
   useToast,
 } from "@/ui";
 import StackPage from "@/components/StackPage";
+import { serverText } from "@/lib/serverText";
 
 const BLOCKERS = ["reading", "upcoming", "unconfirmed", "refunds"];
 const DAY = 86_400_000;
@@ -71,8 +72,10 @@ export default function DeleteAccountScreen() {
     onError: (err) => {
       sessionFlags.closingAccount = false;
       // A wrong password is a 400 (a 401 would mean the session ended).
-      if (err.status === 400 && needsPassword) setPasswordError(err.message);
-      else toast.show(err.message, { tone: "danger" });
+      if (err.status === 400 && needsPassword) setPasswordError(serverText(t, err.message));
+      // 409: something started since the check (the server names payments).
+      else if (err.status === 409) toast.show(t("mobile.deleteAccount.blockedBody"));
+      else toast.show(serverText(t, err.message), { tone: "danger" });
       status.refetch();
     },
   });

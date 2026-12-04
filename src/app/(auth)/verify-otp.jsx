@@ -9,6 +9,7 @@ import { fieldError, rules } from "@/lib/forms";
 import { useI18n } from "@/i18n";
 import { Button, CodeInput, Field, Text, useToast } from "@/ui";
 import AuthScreen, { TextLink } from "@/components/auth/AuthScreen";
+import { serverText } from "@/lib/serverText";
 
 // Matches the backend's RESEND_COOLDOWN_MS.
 const RESEND_COOLDOWN = 60;
@@ -32,16 +33,16 @@ export default function VerifyOtpScreen() {
       toast.show(t("auth.verifiedToast"), { tone: "success" });
       router.replace({ pathname: "/login", params: { email } });
     },
-    onError: (err) => toast.show(err.message, { tone: "danger" }),
+    onError: (err) => toast.show(serverText(t, err.message), { tone: "danger" }),
   });
 
   const resend = useMutation({
     mutationFn: () => auth.resendOtp({ email }),
-    onSuccess: ({ message }) => {
-      toast.show(message, { tone: "success" });
+    onSuccess: () => {
+      toast.show(t("mobile.auth.codeSent"), { tone: "success" });
       setCooldown(RESEND_COOLDOWN);
     },
-    onError: (err) => toast.show(err.message, { tone: "danger" }),
+    onError: (err) => toast.show(serverText(t, err.message), { tone: "danger" }),
   });
 
   const formik = useFormik({

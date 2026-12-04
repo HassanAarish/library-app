@@ -6,6 +6,7 @@ import { facebookToken, googleToken, socialProviders } from "@/lib/socialAuth";
 import { useAuth } from "@/context/AuthContext";
 import { useI18n } from "@/i18n";
 import { Button, Divider, useToast } from "@/ui";
+import { serverText } from "@/lib/serverText";
 
 const NAMES = { google: "Google", facebook: "Facebook" };
 
@@ -47,7 +48,7 @@ const SocialButtons = () => {
         }
       }
     } catch (err) {
-      toast.show(err?.message || t("auth.socialFailed"), { tone: "danger" });
+      toast.show(serverText(t, err?.message, "auth.socialFailed"), { tone: "danger" });
     } finally {
       setBusy(null);
     }

@@ -88,6 +88,7 @@ beforeEach(() => {
     calls: [],
     launch: null,
   });
+  pushDevice.forget(); // no phone left registered by an earlier test
   mockApi.register = [];
   mockApi.unregister = [];
   mockApi.read = [];
@@ -153,10 +154,91 @@ describe("registering with the backend", () => {
     expect(mockN.calls).not.toContain("ask");
   });
 
+  test("signing out while the phone is still registering removes it too", async () => {
+    const { notifications } = require("@/lib/api");
+    let finish;
+    notifications.registerDevice.mockImplementationOnce(
+      (body) =>
+        new Promise((resolve) => {
+          finish = () => resolve(mockApi.register.push(body));
+        }),
+    );
+    const registering = pushDevice.register({
+      token: "ExponentPushToken[slowslowslow]",
+      platform: "ios",
+    });
+    const signingOut = pushDevice.unregister();
+    finish();
+    await Promise.all([registering, signingOut]);
+    expect(mockApi.unregister).toEqual(["ExponentPushToken[slowslowslow]"]);
+  });
+
   test("sign-out removes the phone once, even if it signs out twice", async () => {
     await pushDevice.register({ token: "ExponentPushToken[abcdefghijklmnop]", platform: "ios" });
     await Promise.all([pushDevice.unregister(), pushDevice.unregister()]);
     expect(mockApi.unregister).toEqual(["ExponentPushToken[abcdefghijklmnop]"]);
+  });
+
+  /** Make the next registration wait until the test lets it finish. */
+  const slowRegistration = () => {
+    const { notifications } = require("@/lib/api");
+    const gate = {};
+    notifications.registerDevice.mockImplementationOnce(
+      (body) =>
+        new Promise((resolve) => {
+          gate.finish = () => resolve(mockApi.register.push(body));
+        }),
+    );
+    return gate;
+  };
+
+  test("a removal that gave up is never sent later (it would use the next reader's session)", async () => {
+    jest.useFakeTimers();
+    try {
+      const gate = slowRegistration();
+      const registering = pushDevice.register({
+        token: "ExponentPushToken[late]",
+        platform: "ios",
+      });
+      const signingOut = pushDevice.unregister();
+      await act(async () => jest.advanceTimersByTime(3000));
+      await signingOut; // sign-out didn't hang
+
+      gate.finish(); // the registration lands after sign-out gave up
+      await registering;
+      await act(async () => {});
+      expect(mockApi.unregister).toEqual([]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test("a closed account's registration still on its way isn't removed by the next sign-out", async () => {
+    const gate = slowRegistration();
+    const registering = pushDevice.register({
+      token: "ExponentPushToken[closed]",
+      platform: "ios",
+    });
+    pushDevice.forget(); // account closed: the server already removed the phone
+    gate.finish();
+    await registering;
+    await pushDevice.unregister();
+    expect(mockApi.unregister).toEqual([]);
+  });
+
+  test("two registrations on their way are both removed at sign-out", async () => {
+    const first = slowRegistration();
+    const a = pushDevice.register({ token: "ExponentPushToken[aaaa]", platform: "ios" });
+    const second = slowRegistration();
+    const b = pushDevice.register({ token: "ExponentPushToken[bbbb]", platform: "ios" });
+    const signingOut = pushDevice.unregister();
+    first.finish();
+    second.finish();
+    await Promise.all([a, b, signingOut]);
+    expect([...mockApi.unregister].sort()).toEqual([
+      "ExponentPushToken[aaaa]",
+      "ExponentPushToken[bbbb]",
+    ]);
   });
 });
 

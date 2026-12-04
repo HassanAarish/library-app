@@ -53,3 +53,27 @@ describe("http", () => {
     expect(cleanParams({ search: "", page: 2, sort: null, q: undefined })).toEqual({ page: 2 });
   });
 });
+
+describe("serverText", () => {
+  const { serverText } = require("./serverText");
+  const t = (key) => `[${key}]`;
+
+  test("passes ordinary server text through", () => {
+    expect(serverText(t, "Invalid OTP")).toBe("Invalid OTP");
+  });
+
+  test("swaps payment and renting wording for a neutral line", () => {
+    for (const text of [
+      "Booking cancelled. Your refund request has been sent to our team.",
+      "Your account still has bookings or payments in progress.",
+      "Pay Rs 399 via Easypaisa",
+      "Rent it now",
+    ]) {
+      expect(serverText(t, text)).toBe("[mobile.errors.generic]");
+    }
+  });
+
+  test("uses the fallback when there's no text", () => {
+    expect(serverText(t, undefined, "auth.socialFailed")).toBe("[auth.socialFailed]");
+  });
+});

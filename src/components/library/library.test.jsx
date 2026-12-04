@@ -238,6 +238,63 @@ describe("ReaderScreen (M3)", () => {
     mockStore.clear();
   });
 
+  describe("before the saved session is confirmed", () => {
+    const signedIn = mockAuth;
+    afterEach(() => {
+      mockAuth = signedIn;
+    });
+
+    // Opened from a link on a cold start: asking before the token is loaded
+    // would go out without it and show the server's raw "no token" error.
+    test("waits while the session is still loading", async () => {
+      mockAuth = { status: "loading", isAuthenticated: false, user: null };
+      await show(<ReaderScreen />);
+      expect(reader.open).not.toHaveBeenCalled();
+      expect(screen.getByText("Opening your book…")).toBeTruthy();
+    });
+
+    test("a guest is asked to sign in", async () => {
+      mockAuth = { status: "guest", isAuthenticated: false, user: null, retry: jest.fn() };
+      await show(<ReaderScreen />);
+      expect(reader.open).not.toHaveBeenCalled();
+      expect(screen.getByText("Sign in to see your library")).toBeTruthy();
+    });
+
+    test("offline, it offers a retry instead", async () => {
+      mockAuth = { status: "offline", isAuthenticated: false, user: null, retry: jest.fn() };
+      await show(<ReaderScreen />);
+      expect(reader.open).not.toHaveBeenCalled();
+      expect(screen.getByText("Can't reach LibraryHub")).toBeTruthy();
+    });
+
+    test("a session that ends on this screen doesn't hand its page to the next reader", async () => {
+      mockStore.set("reader_page_b1", "37");
+      reader.open.mockResolvedValue({ title: "Clean Code", author: "R. Martin", pageCount: 150 });
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+      const tree = () => (
+        <QueryClientProvider client={client}>
+          <I18nProvider>
+            <ReaderScreen />
+          </I18nProvider>
+        </QueryClientProvider>
+      );
+      const view = await render(tree());
+      await waitFor(() => expect(screen.getByText("Page 37 of 150")).toBeTruthy());
+
+      // Expired session: signing out clears saved pages; the sign-in prompt shows.
+      mockStore.clear();
+      mockAuth = { status: "guest", isAuthenticated: false, user: null, retry: jest.fn() };
+      await view.rerender(tree());
+      expect(screen.getByText("Sign in to see your library")).toBeTruthy();
+
+      // Someone else signs in on the same screen.
+      mockAuth = { status: "authenticated", isAuthenticated: true, user: { _id: "u2" } };
+      await view.rerender(tree());
+      await waitFor(() => expect(screen.getByText("Page 1 of 150")).toBeTruthy());
+      expect(mockStore.get("reader_page_b1")).not.toBe("37");
+    });
+  });
+
   test("reopens at the saved page, and doesn't overwrite it with page 1 first", async () => {
     const SecureStore = require("expo-secure-store");
     mockStore.set("reader_page_b1", "37");

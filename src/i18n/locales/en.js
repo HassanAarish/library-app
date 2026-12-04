@@ -900,6 +900,7 @@ const en = {
     auth: {
       continueWithGoogle: "Continue with Google",
       signupSubtitle: "Join to read your books and follow book requests.",
+      codeSent: "We've sent a 6-digit code to your email.",
     },
     account: {
       signOutTitle: "Sign out?",
@@ -955,7 +956,17 @@ const en = {
       openLibrary: "Go to my library",
       signIn: "Sign in to see your place in line",
     },
+    errors: {
+      generic: "That didn't work. Please try again, or contact us if it keeps happening.",
+    },
     library: {
+      done: {
+        cancel: "Booking cancelled.",
+        cancelCredit: "Booking cancelled. Your book credit is back.",
+        extend: "You have more time with this book.",
+        return: "Book returned. Thanks for reading!",
+        startNow: "Your reading time has started.",
+      },
       confirmCancel: "This frees the dates for other readers.",
       notConfirmedReason: "Booking wasn't confirmed",
       tabReading: "Reading",

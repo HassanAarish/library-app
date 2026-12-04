@@ -7,6 +7,7 @@ import { cn } from "./cn";
 import Text from "./Text";
 import Icon from "./Icon";
 import Button from "./Button";
+import { serverText } from "@/lib/serverText";
 
 const StyledSafeArea = withUniwind(SafeAreaView);
 
@@ -111,7 +112,7 @@ export const ErrorState = ({ error, onRetry, className }) => {
       icon={CloudOff}
       title={t("errors.title")}
       description={[
-        error?.message,
+        error?.message && serverText(t, error.message),
         error?.requestId && t("errors.reference", { id: error.requestId }),
       ]
         .filter(Boolean)

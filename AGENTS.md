@@ -265,8 +265,9 @@ generated from `app.config.js`.
 **Code copied from the website** (keep in step when the website changes):
 `lib/http.js`, `lib/api`, `lib/queryClient.js`, `i18n/locales/en.js`,
 `realtime/SocketProvider.jsx`, `context/AuthContext.jsx`. Differences: the token
-is in SecureStore; only a 401/403 ends a session on start-up (network errors give
-status `"offline"` with a retry); data refetches when the app returns to the foreground.
+is in SecureStore; on start-up, no connection, a 5xx, 408 or 429 gives status
+`"offline"` with a retry, and any other refusal (401, 403, 404 for a deleted account)
+ends the session (both apps); data refetches when the app returns to the foreground.
 
 ### Adding a screen
 
@@ -318,7 +319,7 @@ Put it in `src/ui/`, export from `src/ui/index.js`, and keep the website's name 
 | Search box loses focus in the browser | `keyboardDismissMode="on-drag"` fires on any web scroll | Off for web in `(tabs)/books.jsx` |
 | Hermes `Intl` errors on Android | Not every `Intl` API exists | `src/i18n/index.jsx` has fallbacks; keep them |
 | Port already in use / odd test results | An earlier server is still running | Check who's on `:5001` before assuming the app is wrong |
-| Payment wording appears in the app | Reused website strings (`library.*`, `reader.*`, `payment.*`) talk about paying | Use `mobile.*` keys or `lib/rentalLabels.js`; `src/i18n/appText.test.js` checks every screen |
+| Payment wording appears in the app | Reused website strings (`library.*`, `reader.*`, `payment.*`) talk about paying | Use `mobile.*` keys or `lib/rentalLabels.js`; show server messages only through `serverText(t, text)` (`lib/serverText.js`); `src/i18n/appText.test.js` checks every screen |
 | A box inside a ScrollView has 0 size | Percent `height`/`maxHeight` has nothing to measure against | Size from `useWindowDimensions()` in pixels |
 | A full-screen `Pressable` layer swallows taps | It sits above buttons (Retry) and pinch gestures | Use side strips, or put `onPress` on the content itself |
 | An image keeps reloading | A new `source` object on every render | `useMemo` the source |

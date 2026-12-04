@@ -7,6 +7,29 @@ The version shown in the app comes from `package.json`.
 
 ## [Unreleased]
 
+### Fixed
+- The reader opened from a link on a cold start asked for the book before the
+  saved session had loaded, and showed the server's raw “no token” error. It now
+  waits, and shows sign-in (or retry, when offline) to guests.
+- Signing out while the phone was still registering for push left it
+  registered; sign-out now waits for every registration still on its way and
+  removes it. A removal that gives up (after 3 s) is never sent later, where it
+  would go out with the next reader's session, and a closed account's
+  registration isn't removed again.
+- A session the server has ended (401, 403, or 404 for a deleted account) now
+  clears this reader's cached data, saved reading positions and social
+  sign-in, as signing out does, once.
+- The reader no longer carries one reader's page to the next when the session
+  ends while it is open and someone else signs in.
+- Messages from the server could show payment wording in the app (Google Play
+  rule): cancelling a booking said “Your refund request has been sent to our
+  team”. Rental actions now show the app's own text, and every other server
+  message goes through `lib/serverText.js`, which swaps payment or renting
+  wording for a neutral line. `appText.test.js` fails if a screen shows server
+  text directly.
+- App Links: a test now checks the website's new rent page (`/rent/:id`) is
+  never claimed.
+
 ### Changed
 - Expo SDK 58 patch updates (`npx expo install --fix`): expo 58.0.26, expo-router,
   expo-notifications, expo-web-browser 58.1.0 and others; `expo-status-bar` and

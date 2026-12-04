@@ -12,6 +12,7 @@ import { useI18n } from "@/i18n";
 import { Button, Field, Input, PasswordInput, Text, useToast } from "@/ui";
 import AuthScreen, { TextLink } from "@/components/auth/AuthScreen";
 import SocialButtons from "@/components/auth/SocialButtons";
+import { serverText } from "@/lib/serverText";
 
 export default function SignupScreen() {
   const { t } = useI18n();
@@ -23,11 +24,11 @@ export default function SignupScreen() {
   const register = useMutation({
     mutationFn: (values) => auth.register({ ...values, authType: "email" }),
     // No token yet: the email must be verified with the emailed code first.
-    onSuccess: ({ message }, values) => {
-      toast.show(message, { tone: "success" });
+    onSuccess: (_result, values) => {
+      toast.show(t("mobile.auth.codeSent"), { tone: "success" });
       router.push({ pathname: "/verify-otp", params: { email: values.email } });
     },
-    onError: (err) => toast.show(err.message, { tone: "danger" }),
+    onError: (err) => toast.show(serverText(t, err.message), { tone: "danger" }),
   });
 
   const formik = useFormik({

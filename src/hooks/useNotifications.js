@@ -2,7 +2,9 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { notifications } from "@/lib/api";
 import { qk } from "@/lib/queryClient";
 import { useAuth } from "@/context/AuthContext";
+import { useI18n } from "@/i18n";
 import { useToast } from "@/ui";
+import { serverText } from "@/lib/serverText";
 
 /** Unread badge count. Live: the socket refreshes it on every new notification. */
 export const useUnreadCount = () => {
@@ -37,6 +39,7 @@ export const useNotificationList = ({ unread = false } = {}) => {
 const useInboxMutation = (mutationFn) => {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const { t } = useI18n();
   return useMutation({
     mutationFn,
     onSuccess: (data) => {
@@ -45,7 +48,7 @@ const useInboxMutation = (mutationFn) => {
       }
       queryClient.invalidateQueries({ queryKey: ["notifications", "list"] });
     },
-    onError: (err) => toast.show(err.message, { tone: "danger" }),
+    onError: (err) => toast.show(serverText(t, err.message), { tone: "danger" }),
   });
 };
 
