@@ -157,7 +157,21 @@ routes/X.Routes.js → middlewares → controller/X.Controller.js → services/X
 - **Lists:** `helper.paginate(Model, req, { sort, ... })` returns
   `{ results, totalDocs, totalPages, page, hasNextPage, hasPrevPage }`.
 - **Cron** (`cron/`): releases expired holds, moves rentals scheduled → active →
-  completed, expires plans.
+  completed, expires plans, removes unverified sign-ups (code expired, or older
+  than 24 hours whatever codes are re-sent).
+- **Side effects after commit:** emails, socket events and push-device removal go
+  in `afterCommit(fn)` (`utils/requestContext.js`). They run just after the
+  response, so tests must wait for them (`waitFor` in `tests/support/testServer.js`).
+- **Sign-in rules (2026-12-04):**
+  - Signing up on an address with a pending (unverified) sign-up is refused, and
+    the message points to "Forgot password". Replacing it would let a later
+    registrant plant a password for the inbox owner to verify.
+  - The inbox owner takes a pending sign-up over with Google/Facebook (wipes its
+    password, codes and 2FA) or a password reset (verifies it).
+  - A provider whose settings are missing is refused with 503: Google's library
+    skips the audience check without a client id.
+  - A password change or reset removes the account's push devices (it signs
+    every phone out, and a signed-out phone can't remove itself).
 
 ### Adding an endpoint
 
@@ -325,6 +339,10 @@ Put it in `src/ui/`, export from `src/ui/index.js`, and keep the website's name 
 | An image keeps reloading | A new `source` object on every render | `useMemo` the source |
 | Tests or lint fail right after pulling | A package was added on another computer | Run `npm install` after every pull |
 | A wrong password signs the user out | The API answered 401, which the app treats as "session ended" | Signed-in checks of a password return 400 |
+| A slow or sleeping server (Render free plan) signs readers out | Every failed profile check counted as "session ended" | Only no connection, 5xx, 408 or 429 keep the session ("offline"); other refusals (401, 403, 404 for a deleted account) end it, once, through `endSession` in `context/AuthContext.jsx` |
+| A rent link opens the app, where renting isn't allowed | The app claims website links under `/books/` | The website's rent page is `/rent/:id`; never add payment pages to `src/lib/appLinkPaths.json` |
+| A sign-out step runs late under the next reader's session | Requests send whatever token is stored when they go out | Push removal that misses its 3s deadline is never sent later (`lib/pushDevice.js` session counter); the reader resets its page when the signed-in user changes |
+| A test passes but the bug is still there | `@/lib/api` is mocked, so `lib/http.js` (token header, 401 handler) never runs | Test token and 401 behaviour against `lib/http.js` itself, not a mocked API |
 | Jest doesn't exit after the tests | A `QueryClient` mutation keeps a 5-minute timer | Give the test client `mutations: { gcTime: 0 }` as well as queries |
 | A test's tap or typing has no effect | React Native Testing Library 14's `fireEvent` is async | `await fireEvent.press(...)` |
 | Screen readers don't hear a choice in the browser | `accessibilityState` is ignored on the web | Use `aria-checked` / `aria-selected`, which work on phones too |
@@ -333,6 +351,7 @@ Put it in `src/ui/`, export from `src/ui/index.js`, and keep the website's name 
 
 ## 8. Git and releases
 
+- All three repos work on `development` and merge to `main` by pull request.
 - Commit messages: `feat(area): summary`, with types `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.
 - On a default branch, create a feature branch before committing.
 - Versions: all repos start at **0.1.0** (semantic versioning). Each has a
